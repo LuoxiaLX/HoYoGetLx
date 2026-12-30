@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hoyoget_background">#FF121212</color>
+    <color name="canvas">#FF121212</color>
+    <color name="material_accent">#FF5B7DFF</color>
+    <color name="miui_accent">#FF5B7DFF</color>
+</resources>

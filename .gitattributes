@@ -1,0 +1,10 @@
+# 统一换行，避免 Windows / Linux 协作时产生无意义的差异。
+* text=auto eol=lf
+*.bat text eol=crlf
+*.sh text eol=lf
+gradlew text eol=lf
+
+# 二进制资源不做换行转换。
+*.jar binary
+*.png binary
+*.so binary
