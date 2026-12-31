@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
-import com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle
-import com.vanillanahida.hoyogetnext.ui.theme.LocalInterfaceStyle
 import com.vanillanahida.hoyogetnext.ui.security.SensitiveScreen
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -61,7 +58,6 @@ fun LoginInputDialog(
     if (!show.value) return
     // 登录输入弹层属于敏感界面，显示期间同时对所在 Activity 窗口启用截屏保护。
     SensitiveScreen(owner = "login-input", enabled = true)
-    val material = LocalInterfaceStyle.current == InterfaceStyle.Material3
     val keyboard = LocalSoftwareKeyboardController.current
     val scrimInteraction = remember { MutableInteractionSource() }
 
@@ -110,11 +106,11 @@ fun LoginInputDialog(
                 val maxPanelHeight = maxHeight
                 Surface(
                     modifier = Modifier
-                        .widthIn(max = if (material) 420.dp else 480.dp)
+                        .widthIn(max = 420.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxPanelHeight)
                         .pointerInput(Unit) { detectTapGestures { /* 消费卡片内的点击 */ } },
-                    shape = if (material) MaterialTheme.shapes.extraLarge else RoundedCornerShape(28.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                     color = backgroundColor,
                     contentColor = MiuixTheme.colorScheme.onSurface,
                 ) {

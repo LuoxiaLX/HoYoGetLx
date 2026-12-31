@@ -103,13 +103,11 @@ fun SettingRow(
     }
 }
 
-/** 卡片统一配色：容器透明度由设置里的「卡片透明度」决定。 */
+/** 卡片统一配色：不透明表面，跟随当前主题。 */
 @Composable
 fun appCardColors(): com.vanillanahida.hoyogetnext.ui.components.style.CardColors =
     com.vanillanahida.hoyogetnext.ui.components.style.CardDefaults.defaultColors(
-        top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(
-            alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current,
-        ),
+        top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer,
         top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
     )
 

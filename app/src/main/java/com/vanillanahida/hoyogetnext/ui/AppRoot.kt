@@ -10,18 +10,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,23 +20,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
-import com.vanillanahida.hoyogetnext.ui.components.openUrl
-import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
-import com.vanillanahida.hoyogetnext.ui.legal.LocalMarkdownLinkHandler
-import com.vanillanahida.hoyogetnext.ui.legal.MarkdownBlockView
-import com.vanillanahida.hoyogetnext.ui.legal.MarkdownParser
+import com.vanillanahida.hoyogetnext.core.UserSettings
+import com.vanillanahida.hoyogetnext.ui.legal.AgreementScreen
 import com.vanillanahida.hoyogetnext.ui.security.ScreenshotPolicy
 import com.vanillanahida.hoyogetnext.ui.security.SensitiveScreen
+import com.vanillanahida.hoyogetnext.ui.screens.GeetestDialog
 import com.vanillanahida.hoyogetnext.ui.screens.HomeScreen
 import com.vanillanahida.hoyogetnext.ui.screens.SettingsScreen
+import com.vanillanahida.hoyogetnext.ui.theme.AccentColor
 import com.vanillanahida.hoyogetnext.ui.theme.HoYoGetTheme
+import com.vanillanahida.hoyogetnext.ui.theme.ThemeMode
+import com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor
+import com.vanillanahida.hoyogetnext.ui.web.WebLoginScreen
 import com.vanillanahida.hoyogetnext.ui.web.WebScreen
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
+import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 sealed interface Route {
     data object Main : Route
@@ -58,11 +50,9 @@ sealed interface Route {
 @Composable
 fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
     val settings = vm.userSettings
-    val interfaceStyle by settings.interfaceStyle.collectAsStateWithLifecycle()
     val theme by settings.theme.collectAsStateWithLifecycle()
     val accent by settings.accentColor.collectAsStateWithLifecycle()
-    val alphaNormal by settings.cardAlphaNormal.collectAsStateWithLifecycle()
-    val alphaBg by settings.cardAlphaBgimg.collectAsStateWithLifecycle()
+    val accentSource by settings.accentSource.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val prefsLoaded by settings.prefsLoaded.collectAsStateWithLifecycle()
     val agreed by settings.privacyAgreed.collectAsStateWithLifecycle()
@@ -85,9 +75,18 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
         if (prefsLoaded && !showAgreement && !startupTasksStarted) {
             startupTasksStarted = true
             onAppReady()
-            vm.ensureWallpaper()
-            kotlinx.coroutines.delay(1200)
+            delay(1200)
             vm.refreshProfile(force = true)
+        }
+    }
+    // 兼容旧版已保存的设置：1.2.0 移除了「跟随背景图片」与「应用内背景取色」，
+    // 旧值分别迁移为「跟随系统」与「自定义颜色」，避免设置页出现无效选项。
+    LaunchedEffect(theme, accentSource) {
+        if (theme > ThemeMode.System.ordinal) settings.setTheme(ThemeMode.System.ordinal)
+        if (accentSource != UserSettings.ACCENT_SOURCE_WALLPAPER &&
+            accentSource != UserSettings.ACCENT_SOURCE_CUSTOM
+        ) {
+            settings.setAccentSource(UserSettings.ACCENT_SOURCE_CUSTOM)
         }
     }
     LaunchedEffect(Unit) {
@@ -113,137 +112,71 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
         else -> false
     }
     SensitiveScreen(owner = "route-sensitive", enabled = routeSensitive || aigis != null)
-    val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
-    val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
-    val bgVersion by settings.bgImageVersion.collectAsStateWithLifecycle()
-    val imageSource by settings.imageSource.collectAsStateWithLifecycle()
-    val requestedThemeMode = com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(theme)
-    val accentSource by settings.accentSource.collectAsStateWithLifecycle()
-    val accentOverride = when (accentSource) {
-        // 0 = 应用内背景图取色（默认）
-        0 -> if (bgColor != 0L) androidx.compose.ui.graphics.Color(bgColor) else null
-        // 1 = 系统壁纸取色
-        1 -> com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
-        else -> null
-    }
-    // 背景图按「图片源」取：内置随机壁纸读缓存文件，自定义图片读用户选的图。
-    // 大图解码放到 IO 线程，避免主线程解码造成卡顿/掉帧。
-    val hasBackgroundFile = remember(bgVersion, imageSource) {
-        if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-            com.vanillanahida.hoyogetnext.core.ImageSource.Custom
-        ) {
-            com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.hasImage(context)
-        } else {
-            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.hasImage(context)
-        }
-    }
-    val bgBitmap by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(
-        initialValue = null,
-        bgVersion, theme, imageSource,
-    ) {
-        value = if (requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                    com.vanillanahida.hoyogetnext.core.ImageSource.Custom
-                ) {
-                    com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
-                } else {
-                    com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
-                }
-            }
-        } else null
-    }
-    // 只有「自定义图片」没选图时才回退系统外观；内置壁纸还没下到时保持设置，等下载完成
-    val missingBackground = requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background &&
-        com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom &&
-        !hasBackgroundFile
-    val themeMode = if (missingBackground) com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System else requestedThemeMode
-    val effectiveAlpha = if (themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) 1f - alphaBg else 1f - alphaNormal
-    LaunchedEffect(theme, bgVersion, missingBackground) {
-        if (missingBackground) settings.setTheme(com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System.ordinal)
-    }
-    HoYoGetTheme(
-        interfaceStyle = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle),
-        mode = themeMode,
-        accent = com.vanillanahida.hoyogetnext.ui.theme.AccentColor.of(accent),
-        cardAlpha = effectiveAlpha,
-        darkOverride = if (themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) bgDark else null,
-        accentOverride = accentOverride,
-        backgroundImage = themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background && bgBitmap != null,
-    ) {
-        androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize().background(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background),
-        ) {
-            val background = bgBitmap
-            if (background != null) {
-                androidx.compose.foundation.Image(
-                    bitmap = background.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                )
-                androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxSize().background(
-                        if (bgDark) androidx.compose.ui.graphics.Color(0x66000000)
-                        else androidx.compose.ui.graphics.Color(0x55FFFFFF),
-                    ),
-                )
-            }
-        if (!prefsLoaded) {
-            // 等待本地偏好读取完成，避免已有用户看到协议页闪现。
-        } else if (showAgreement) {
-            com.vanillanahida.hoyogetnext.ui.legal.AgreementScreen(
-                onAgreed = {
-                    acceptedInSession = true
-                    settings.setPrivacyAgreed(true)
-                },
-                onReject = { android.os.Process.killProcess(android.os.Process.myPid()) },
-            )
-        } else {
-        if (aigis != null) {
-            com.vanillanahida.hoyogetnext.ui.screens.GeetestDialog(
-                challenge = aigis!!,
-                onValidate = { json -> vm.submitAigis(json) },
-                onCancel = { vm.cancelAigis() },
-            )
-        }
 
-            AnimatedContent(
-            targetState = current,
-            transitionSpec = {
-                val forward = stack.size >= 1
-                if (forward) {
-                    (slideInHorizontally { it / 6 } + fadeIn(tween(220))) togetherWith
-                        (fadeOut(tween(160)))
-                } else {
-                    fadeIn(tween(200)) togetherWith (slideOutHorizontally { it / 6 } + fadeOut(tween(200)))
-                }
-            },
-            label = "route",
-        ) { route ->
-            when (route) {
-                Route.Main -> HomeScreen(
-                    vm = vm,
-                    onOpenSettings = { push(Route.Settings) },
-                    onOpenWeb = { url, title -> push(Route.Web(url, title)) },
-                )
-                Route.Settings -> SettingsScreen(vm = vm, onBack = pop, onOpenTerms = { push(Route.Terms) })
-                Route.WebLogin -> com.vanillanahida.hoyogetnext.ui.web.WebLoginScreen(
-                    onBack = pop,
-                    onCookies = { cookies, raw ->
-                        vm.loginFromWebCookies(cookies, raw)
-                        pop()
+    // 主题色来源只剩「系统壁纸取色」与「自定义颜色」；取不到系统强调色时回退到已保存的自定义颜色。
+    val accentOverride = if (UserSettings.normalizeAccentSource(accentSource) ==
+        UserSettings.ACCENT_SOURCE_WALLPAPER
+    ) {
+        WallpaperColor.accent(context)
+    } else null
+
+    HoYoGetTheme(
+        mode = ThemeMode.of(theme),
+        accent = AccentColor.of(accent),
+        accentOverride = accentOverride,
+    ) {
+        // 统一使用不透明的纯色主题背景；各页面不再叠加壁纸或背景图片。
+        Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+            if (!prefsLoaded) {
+                // 等待本地偏好读取完成，避免已有用户看到协议页闪现。
+            } else if (showAgreement) {
+                AgreementScreen(
+                    onAgreed = {
+                        acceptedInSession = true
+                        settings.setPrivacyAgreed(true)
                     },
+                    onReject = { android.os.Process.killProcess(android.os.Process.myPid()) },
                 )
-                Route.Terms -> com.vanillanahida.hoyogetnext.ui.legal.TermsScreen(onBack = pop)
-                is Route.Web -> WebScreen(
-                    url = route.url,
-                    title = route.title,
-                    onBack = pop,
-                )
+            } else {
+                if (aigis != null) {
+                    GeetestDialog(
+                        challenge = aigis!!,
+                        onValidate = { json -> vm.submitAigis(json) },
+                        onCancel = { vm.cancelAigis() },
+                    )
+                }
+
+                AnimatedContent(
+                    targetState = current,
+                    transitionSpec = {
+                        (slideInHorizontally { it / 6 } + fadeIn(tween(220))) togetherWith
+                            (fadeOut(tween(160)))
+                    },
+                    label = "route",
+                ) { route ->
+                    when (route) {
+                        Route.Main -> HomeScreen(
+                            vm = vm,
+                            onOpenSettings = { push(Route.Settings) },
+                            onOpenWeb = { url, title -> push(Route.Web(url, title)) },
+                        )
+                        Route.Settings -> SettingsScreen(vm = vm, onBack = pop, onOpenTerms = { push(Route.Terms) })
+                        Route.WebLogin -> WebLoginScreen(
+                            onBack = pop,
+                            onCookies = { cookies, raw ->
+                                vm.loginFromWebCookies(cookies, raw)
+                                pop()
+                            },
+                        )
+                        Route.Terms -> com.vanillanahida.hoyogetnext.ui.legal.TermsScreen(onBack = pop)
+                        is Route.Web -> WebScreen(
+                            url = route.url,
+                            title = route.title,
+                            onBack = pop,
+                        )
+                    }
+                }
             }
-        }
-        }
         }
     }
 }

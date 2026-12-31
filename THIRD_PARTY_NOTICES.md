@@ -59,14 +59,12 @@ HoYoGetLx（安全开源修改版）整体以 GNU GPL v3.0 发布。完整许可
 | --- | --- |
 | AndroidX Core / Activity / Lifecycle / DataStore / WebKit 等 | Apache-2.0 |
 | Jetpack Compose / Kotlin / kotlinx.coroutines | Apache-2.0 |
-| Material Components for Android | Apache-2.0 |
-| miuix（top.yukonga.miuix.kmp） | Apache-2.0（以组件仓库为准） |
+| miuix（top.yukonga.miuix.kmp，仅用于主题色、文字样式与图标资源） | Apache-2.0（以组件仓库为准） |
 | OkHttp | Apache-2.0 |
 | ZXing core | Apache-2.0 |
-| uCrop（com.github.yalantis） | Apache-2.0 |
 | commonmark-java 及扩展 | BSD-2-Clause |
 
-安全版已移除 Shizuku API / Provider 依赖。
+安全版已移除 Shizuku API / Provider 依赖。v1.2.0 起不再提供随机壁纸与自定义背景图片功能，移除了 uCrop、AppCompat、ExifInterface、Transition 依赖；应用界面固定为 Material Design 3，不再提供 Miuix 界面风格或切换。
 
 ### 极验 Geetest v4 前端资源
 

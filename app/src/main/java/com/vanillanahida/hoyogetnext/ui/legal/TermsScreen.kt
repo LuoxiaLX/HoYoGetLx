@@ -93,8 +93,7 @@ fun TermsScreen(onBack: () -> Unit) {
                     InfiniteProgressIndicator()
                 }
                 else -> CompositionLocalProvider(LocalMarkdownLinkHandler provides onLink) {
-                    // 正文放在与设置页同款的卡片遮罩上：遮罩透明度跟随「卡片透明度」设置，
-                    // 设成跟随背景图片时正文也不会糊在照片上。
+                    // 正文放在与设置页一致的不透明卡片上，保证长文阅读对比度。
                     Card(
                         modifier = Modifier
                             .fillMaxSize()

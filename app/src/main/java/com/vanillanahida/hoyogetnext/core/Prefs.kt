@@ -46,26 +46,13 @@ object PrefKeys {
     val fpSeedTime = PrefKey("fpSeedTime", 0L)
     val starRailNoticeShown = PrefKey("starRailNoticeShown", false)
     val defaultPage = PrefKey("defaultPage", 0)
-    val interfaceStyle = PrefKey("interfaceStyle", 1)
-    /** HoYoGetLx 默认白昼外观，与 HoYoGet 的浅色界面保持一致；背景图模式仍可在设置中开启。 */
+    /** 外观：0 极夜 / 1 白昼（默认）/ 2 跟随系统。 */
     val theme = PrefKey("theme", 1)
-    val bgImgDark = PrefKey("bgImgDark", true)
-    val bgImgColor = PrefKey("bgImgColor", 0L)
-    val rgbSpeed = PrefKey("rgbSpeed", 1.0f)
-    val cardAlphaNormal = PrefKey("cardAlphaForNormal", 0.5f)
-    val cardAlphaBgimg = PrefKey("cardAlphaForBgimg", 0.5f)
     val accentColor = PrefKey("accentColorL", 0xFF002FA7L)
-    /** 背景图片源：0 内置随机壁纸（默认），1 自定义图片。 */
-    val imageSource = PrefKey("imageSource", 0)
-    /** 内置壁纸的缓存时间，超过一天重新拉取。 */
-    val wallpaperAt = PrefKey("wallpaperAt", 0L)
-    val accentColorMode = PrefKey("accentColorMode", 3)
-    val bgImageVersion = PrefKey("bgImageVersion", 0)
     val jumpTarget = PrefKey("jumpTarget", "")
     val privacyAgreed = PrefKey("privacyAgreed", false)
-    val accentFromWallpaper = PrefKey("accentFromWallpaper", false)
-    /** 0 = 应用内背景图取色（默认），1 = 系统壁纸取色，2 = 自定义颜色 */
-    val accentSource = PrefKey("accentSource", 0)
+    /** 主题色来源：1 = 系统壁纸取色，2 = 自定义颜色（默认）。旧版 0（背景图取色）会回退到自定义。 */
+    val accentSource = PrefKey("accentSource", 2)
     val fpVersion = PrefKey("fpVersion", 0)
 }
 

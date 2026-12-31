@@ -84,40 +84,6 @@ object Http {
         exec(req)
     }
 
-    /** 不跟随跳转的客户端：用来读 releases/latest 的 Location 拿最新 tag。 */
-    val noRedirectClient: OkHttpClient = client.newBuilder().followRedirects(false).build()
-
-    /** 读 raw 文本（公告 / 版本清单 / CHANGELOG）用的短超时客户端，避免回退源不可达时卡住。 */
-    private val textClient: OkHttpClient = client.newBuilder()
-        .connectTimeout(6, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .callTimeout(12, TimeUnit.SECONDS)
-        .build()
-
-    /** 读二进制内容（内置随机背景图下载）。 */
-    suspend fun getBytes(url: String, headers: Map<String, String> = emptyMap()): ByteArray =
-        withContext(Dispatchers.IO) {
-            val req = Request.Builder().url(url).get().apply {
-                headers.forEach { (k, v) -> header(k, v) }
-            }.build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) throw HttpException(resp.code, "HTTP ${resp.code}")
-                resp.body?.bytes() ?: throw HttpException(resp.code, "empty body")
-            }
-        }
-
-    suspend fun getText(url: String, headers: Map<String, String> = emptyMap()): String =
-        withContext(Dispatchers.IO) {
-            val req = Request.Builder().url(url).get().apply {
-                headers.forEach { (k, v) -> header(k, v) }
-            }.build()
-            textClient.newCall(req).execute().use { resp ->
-                val text = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) throw HttpException(resp.code, "HTTP ${resp.code}")
-                text
-            }
-        }
-
     private fun exec(req: Request): JSONObject {
         client.newCall(req).execute().use { resp ->
             val text = resp.body?.string().orEmpty()

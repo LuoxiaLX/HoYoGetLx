@@ -541,50 +541,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------- 外观 ----------
-
-    /**
-     * 内置随机背景图：图片源是「内置随机背景图」时按需刷新，缓存有效期一天。
-     * [force] 为 true 时忽略缓存直接换一张。
-     */
-    fun ensureWallpaper(force: Boolean = false) {
-        viewModelScope.launch {
-            val context = getApplication<Application>()
-            if (com.vanillanahida.hoyogetnext.core.ImageSource.of(prefs.get(PrefKeys.imageSource)) !=
-                com.vanillanahida.hoyogetnext.core.ImageSource.BuiltIn
-            ) {
-                return@launch
-            }
-            // HoYoGetLx 默认使用白昼/跟随系统外观，不主动下载随机壁纸；只有用户
-            // 明确选择「跟随背景图片」时才发起网络请求。
-            if (!force && com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(prefs.get(PrefKeys.theme)) !=
-                com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background
-            ) {
-                return@launch
-            }
-            if (!force && !com.vanillanahida.hoyogetnext.ui.util.Wallpaper.needsRefresh(context, prefs)) return@launch
-            if (force) toast("正在获取新的背景图……")
-            // 成功就停止；失败才重试，最多三次（之前每次都会拉三遍）
-            var ok = false
-            for (attempt in 1..3) {
-                ok = com.vanillanahida.hoyogetnext.ui.util.Wallpaper.refresh(context, prefs)
-                if (ok) break
-                if (attempt < 3) kotlinx.coroutines.delay(1200)
-            }
-            val backgroundMode = com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(prefs.get(PrefKeys.theme)) ==
-                com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background
-            when {
-                ok -> if (force) toast("已更换背景图")
-                // 自动刷新失败：避免界面没有背景又停在背景模式
-                !force && backgroundMode -> {
-                    prefs.setNow(PrefKeys.theme, com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System.ordinal)
-                    toast("随机壁纸获取失败，外观已回退为跟随系统")
-                }
-                force -> toast("背景图获取失败，请稍后重试")
-            }
-        }
-    }
-
     fun loadJumpTargets() {
         viewModelScope.launch {
             _jumpTargets.value = listOf(com.vanillanahida.hoyogetnext.core.JumpTarget("wx", "微信", "weixin://"))
@@ -606,6 +562,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun resetAll(onDone: () -> Unit) {
         viewModelScope.launch {
             prefs.clearAll()
+            com.vanillanahida.hoyogetnext.core.LegacyCleanup.deleteRemovedBackgroundFiles(getApplication())
             accounts.refresh()
             runCatching {
                 android.webkit.CookieManager.getInstance().removeAllCookies(null)

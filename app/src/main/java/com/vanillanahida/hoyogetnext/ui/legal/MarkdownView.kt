@@ -116,7 +116,7 @@ private fun HeadingBlock(block: MdBlock.Heading) {
                         .background(MiuixTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
-                    top.yukonga.miuix.kmp.basic.Text(
+                    androidx.compose.material3.Text(
                         text = block.number,
                         style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Bold),
                         color = MiuixTheme.colorScheme.onSurface,
@@ -178,7 +178,7 @@ private fun ListBlockView(block: MdBlock.ListBlock) {
                     .padding(start = (item.depth * 18).dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                top.yukonga.miuix.kmp.basic.Text(
+                androidx.compose.material3.Text(
                     text = item.marker,
                     style = bodyStyle(),
                     color = MiuixTheme.colorScheme.primary,

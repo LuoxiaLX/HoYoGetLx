@@ -43,27 +43,16 @@ enum class AccentColor(val label: String, val argb: Long) {
     }
 }
 
-/** 主题模式：0 极夜 / 1 白昼 / 2 跟随系统 / 3 跟随背景图片。 */
+/** 主题模式：0 极夜 / 1 白昼 / 2 跟随系统。 */
 enum class ThemeMode(val label: String) {
-    Night("极夜"), Day("白昼"), System("跟随系统"), Background("跟随背景图片");
+    Night("极夜"), Day("白昼"), System("跟随系统");
 
     companion object {
         fun of(v: Int): ThemeMode = entries.getOrElse(v) { System }
     }
 }
 
-enum class InterfaceStyle(val value: Int, val label: String) {
-    Miuix(0, "Miuix"), Material3(1, "Material Design 3");
-
-    companion object {
-        fun of(value: Int): InterfaceStyle = entries.firstOrNull { it.value == value } ?: Miuix
-    }
-}
-
-val LocalInterfaceStyle = staticCompositionLocalOf { InterfaceStyle.Miuix }
-
 val LocalAccent = staticCompositionLocalOf { AccentColor.KleinBlue }
-val LocalCardAlpha = staticCompositionLocalOf { 0.2f }
 
 private fun Color.forDarkSurface(): Color = if (luminance() < 0.35f) {
     Color(
@@ -77,22 +66,16 @@ private fun Color.forDarkSurface(): Color = if (luminance() < 0.35f) {
 @Composable
 fun HoYoGetTheme(
     mode: ThemeMode,
-    interfaceStyle: InterfaceStyle = InterfaceStyle.Miuix,
     accent: AccentColor,
-    cardAlpha: Float,
-    darkOverride: Boolean? = null,
     accentOverride: Color? = null,
-    backgroundImage: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val dark = darkOverride ?: when (mode) {
+    val dark = when (mode) {
         ThemeMode.Night -> true
         ThemeMode.Day -> false
         ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Background -> isSystemInDarkTheme()
     }
     val base = accentOverride ?: accent.color
-    val card = cardAlpha.coerceIn(0.05f, 1f)
 
     // 安全版使用纯白 + 中性灰，不使用 Material / miuix 默认的紫色调表面色。
     val primary = if (dark) base.forDarkSurface() else base
@@ -229,8 +212,9 @@ fun HoYoGetTheme(
         errorContainer = errorContainer,
         onErrorContainer = onErrorContainer,
     )
-    // Existing custom layouts also read Miuix semantic colors.
-    val compatibleColors = if (interfaceStyle == InterfaceStyle.Material3) colors.copy(
+    // 界面固定为 Material Design 3；现有布局仍读取 miuix 语义色与文字样式，
+    // 这里把 Material 3 的表面色/强调色同步过去，避免两套配色不一致。
+    val compatibleColors = colors.copy(
         primary = materialColors.primary,
         onPrimary = materialColors.onPrimary,
         background = materialColors.background,
@@ -242,12 +226,8 @@ fun HoYoGetTheme(
         surfaceContainerHighest = materialColors.surfaceContainerHighest,
         onSurfaceVariantSummary = materialColors.onSurfaceVariant,
         error = materialColors.error,
-    ) else colors
-    CompositionLocalProvider(
-        LocalAccent provides accent,
-        LocalCardAlpha provides card,
-        LocalInterfaceStyle provides interfaceStyle,
-    ) {
+    )
+    CompositionLocalProvider(LocalAccent provides accent) {
         androidx.compose.material3.MaterialTheme(colorScheme = materialColors) {
             MiuixTheme(colors = compatibleColors, content = content)
         }

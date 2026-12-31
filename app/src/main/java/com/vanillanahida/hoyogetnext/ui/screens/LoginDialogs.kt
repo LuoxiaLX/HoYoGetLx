@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -378,12 +376,8 @@ fun UserManagerSheet(
             onDismiss()
         },
     ) {
-        // The Material sheet owns scrolling; Miuix keeps the existing inner scroll container.
-        val scrollModifier = if (com.vanillanahida.hoyogetnext.ui.theme.LocalInterfaceStyle.current ==
-            com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.Miuix) {
-            Modifier.verticalScroll(rememberScrollState())
-        } else Modifier
-        Column(scrollModifier.padding(bottom = 16.dp)) {
+        // Material 3 底部弹层自身负责滚动，这里不再嵌套滚动容器。
+        Column(Modifier.padding(bottom = 16.dp)) {
             users.forEach { user ->
                 BasicComponent(
                     title = user.nickname,

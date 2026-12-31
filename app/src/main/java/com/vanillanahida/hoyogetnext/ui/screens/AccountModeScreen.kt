@@ -33,7 +33,6 @@ import com.vanillanahida.hoyogetnext.vm.AppViewModel
 import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
 import com.vanillanahida.hoyogetnext.ui.components.style.Button
 import com.vanillanahida.hoyogetnext.ui.components.style.Card
-import com.vanillanahida.hoyogetnext.ui.components.style.CardDefaults
 import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -58,7 +57,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current))) {
+        Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 if (current == null) {
                     Text("未登录米游社", style = MiuixTheme.textStyles.title4)
@@ -122,7 +121,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
         }
 
         if (current != null && needVerify) {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current))) {
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text("新设备登录验证", style = MiuixTheme.textStyles.title4)
                     Spacer(Modifier.height(4.dp))
@@ -145,7 +144,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
 
         if (current != null) {
             if (roles.isEmpty()) {
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current))) {
+                Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text("没有查询到游戏账号", style = MiuixTheme.textStyles.title4)
                         Spacer(Modifier.height(4.dp))
@@ -157,7 +156,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                     }
                 }
             } else {
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current))) {
+                Card(Modifier.fillMaxWidth()) {
                     Column {
                         roles.forEachIndexed { index, role ->
                             RoleRow(role = role, busy = busy, onClick = { vm.fetchLinkByAccount(role) })

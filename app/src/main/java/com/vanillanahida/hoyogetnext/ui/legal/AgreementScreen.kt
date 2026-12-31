@@ -50,8 +50,6 @@ import com.vanillanahida.hoyogetnext.ui.components.style.CardDefaults
 import com.vanillanahida.hoyogetnext.ui.components.style.InfiniteProgressIndicator
 import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
-import com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle
-import com.vanillanahida.hoyogetnext.ui.theme.LocalInterfaceStyle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.icons.useful.Info
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -329,28 +327,15 @@ private fun AgreeActionButton(
     content: @Composable () -> Unit,
 ) {
     val container = if (ready) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh
-    if (LocalInterfaceStyle.current == InterfaceStyle.Material3) {
-        androidx.compose.material3.Button(
-            onClick = onClick,
-            modifier = modifier,
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                containerColor = container,
-                contentColor = if (ready) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            ),
-        ) {
-            content()
-        }
-    } else {
-        top.yukonga.miuix.kmp.basic.Button(
-            onClick = onClick,
-            modifier = modifier,
-            colors = top.yukonga.miuix.kmp.basic.ButtonColors(
-                color = container,
-                disabledColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-            ),
-        ) {
-            content()
-        }
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = if (ready) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        ),
+    ) {
+        content()
     }
 }
 

@@ -1,8 +1,8 @@
 # HoYoGetLx 安全阅读协议
 
-> **适用版本：** HoYoGetLx 1.1.0（安全开源修改版）  
-> **生效日期：** 2026-12-30  
-> **适用范围：** 本文件是首次启动时的简要协议，综合用户协议、隐私说明与免责声明。完整版本见项目根目录 `PRIVACY.md`、`DISCLAIMER.md` 与 `SECURITY.md`。如本文件与完整版本对同一事项的表述不一致，以完整版本为准。
+> **适用版本：** HoYoGetLx 1.2.0（安全开源修改版）  
+> **生效日期：** 2026-12-31  
+> **适用范围：** 本文件是首次启动时的简要协议，综合用户协议、隐私说明与免责声明。完整版本见公开发布的 `PRIVACY.md`、`DISCLAIMER.md` 与 `SECURITY.md`。如本文件与完整版本对同一事项的表述不一致，以完整版本为准。
 
 ## 1. 协议主体
 
@@ -28,7 +28,7 @@
 
 3.3 账号列表、角色列表、当前账号凭证、设备指纹种子、Android ID 与随机 ID 等字段，经 Android Keystore 中的 AES-256-GCM 密钥加密后保存在应用私有目录。应用关闭系统备份；加密失败时不会把敏感字段回退为明文保存。
 
-3.4 内置 WebView 的 Cookies / LocalStorage、背景图片和系统剪贴板不由本应用的 AES 层加密。退出账号与重置数据时会清理 WebView Cookies / LocalStorage；请及时清理剪贴板。
+3.4 内置 WebView 的 Cookies / LocalStorage 与系统剪贴板不由本应用的 AES 层加密。退出账号与重置数据时会清理 WebView Cookies / LocalStorage；请及时清理剪贴板。
 
 3.5 应用自身日志在发布包中不输出。调试构建仅输出必要的非敏感运行信息，不包含账号、UID、Cookie、token 值、authkey 值或长度、抽卡链接或会话密钥。
 

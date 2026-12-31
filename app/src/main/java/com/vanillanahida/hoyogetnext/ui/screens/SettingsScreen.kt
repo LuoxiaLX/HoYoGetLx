@@ -1,14 +1,7 @@
 package com.vanillanahida.hoyogetnext.ui.screens
 
 import android.webkit.CookieManager
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.widget.Toast
-import com.vanillanahida.hoyogetnext.ui.util.Wallpaper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,15 +30,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
-import com.vanillanahida.hoyogetnext.BuildConfig
-import com.vanillanahida.hoyogetnext.core.PrefKeys
+import com.vanillanahida.hoyogetnext.core.UserSettings
 import com.vanillanahida.hoyogetnext.ui.components.SectionTitle
 import com.vanillanahida.hoyogetnext.ui.components.SettingRow
 import com.vanillanahida.hoyogetnext.ui.theme.AccentColor
-import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.ui.theme.ThemeMode
-import com.vanillanahida.hoyogetnext.ui.util.BackgroundImage
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
 import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
 import com.vanillanahida.hoyogetnext.ui.components.style.Button
@@ -70,44 +58,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val s = vm.userSettings
-    val interfaceStyle by s.interfaceStyle.collectAsStateWithLifecycle()
     val theme by s.theme.collectAsStateWithLifecycle()
-    val bgVersion by s.bgImageVersion.collectAsStateWithLifecycle()
-    val imageSource by s.imageSource.collectAsStateWithLifecycle()
-    val hasBackgroundImage = remember(context, bgVersion, theme, imageSource) {
-        if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom) {
-            BackgroundImage.hasImage(context)
-        } else {
-            Wallpaper.hasImage(context)
-        }
-    }
-    var savingWallpaper by remember { mutableStateOf(false) }
-    fun saveWallpaper() {
-        if (savingWallpaper) return
-        savingWallpaper = true
-        scope.launch {
-            try {
-                vm.toast(if (Wallpaper.saveToAlbum(context)) "壁纸已保存至相册" else "壁纸保存失败，请重试")
-            } finally {
-                savingWallpaper = false
-            }
-        }
-    }
-    val requestStorage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) saveWallpaper() else vm.toast("需要存储权限才能保存壁纸")
-    }
     val accentValue by s.accentColor.collectAsStateWithLifecycle()
     val accentSource by s.accentSource.collectAsStateWithLifecycle()
-    val accentMode by s.accentColorMode.collectAsStateWithLifecycle()
-    val alphaNormal by s.cardAlphaNormal.collectAsStateWithLifecycle()
-    val alphaBg by s.cardAlphaBgimg.collectAsStateWithLifecycle()
-    val rgbSpeed by s.rgbSpeed.collectAsStateWithLifecycle()
+    // 旧版「应用内背景取色」(0) 已随背景图功能移除，统一按自定义颜色显示。
+    val accentSourceValue = UserSettings.normalizeAccentSource(accentSource)
     val showUrl by s.showUrl.collectAsStateWithLifecycle()
     val jump by s.jumpToWx.collectAsStateWithLifecycle()
     val defaultPage by s.defaultPage.collectAsStateWithLifecycle()
-    val accent = LocalAccent.current
 
     var showReset by remember { mutableStateOf(false) }
     var cacheSizeText by remember {
@@ -117,56 +76,6 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
     var showColor by remember { mutableStateOf(false) }
     var showCustomUrl by remember { mutableStateOf(false) }
     var showJumpTarget by remember { mutableStateOf(false) }
-
-    val rootView = androidx.compose.ui.platform.LocalView.current.rootView
-    var applyingBackground by remember { mutableStateOf(false) }
-    val cropImage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { response ->
-        val croppedUri = response.data?.let { com.yalantis.ucrop.UCrop.getOutput(it) }
-        if (response.resultCode == android.app.Activity.RESULT_OK && croppedUri != null) {
-            applyingBackground = true
-            // Finish an accepted crop even if Settings leaves composition while saving.
-            com.vanillanahida.hoyogetnext.core.AppGraph.scope.launch {
-                val appContext = context.applicationContext
-                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    try {
-                        BackgroundImage.save(appContext, croppedUri)
-                    } finally {
-                        com.vanillanahida.hoyogetnext.ui.util.BackgroundCrop.output(appContext).delete()
-                    }
-                }
-                if (result != null) {
-                    s.setBgImgDark(result.dark)
-                    s.setBgImgColor(result.color)
-                    s.setAccentColorMode(4)
-                    s.setBgImageVersion(s.bgImageVersion.value + 1)
-                    s.setTheme(3)
-                    Toast.makeText(appContext, "背景图片已裁剪并应用", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(appContext, "保存失败，原背景未更改", Toast.LENGTH_SHORT).show()
-                }
-                applyingBackground = false
-            }
-        } else {
-            com.vanillanahida.hoyogetnext.ui.util.BackgroundCrop.output(context).delete()
-            if (response.resultCode != android.app.Activity.RESULT_CANCELED) {
-                Toast.makeText(context, "无法裁剪图片，请重新选择", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            runCatching {
-                val metrics = context.resources.displayMetrics
-                cropImage.launch(com.vanillanahida.hoyogetnext.ui.util.BackgroundCrop.intent(
-                    context, uri,
-                    rootView.width.takeIf { it > 0 } ?: metrics.widthPixels,
-                    rootView.height.takeIf { it > 0 } ?: metrics.heightPixels,
-                ))
-            }.onFailure {
-                Toast.makeText(context, "无法打开裁剪器，请重新选择图片", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -187,112 +96,23 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors()) {
                 Column {
                     SuperDropdown(
-                        items = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.entries.map { it.label },
-                        selectedIndex = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle).ordinal,
-                        title = "界面风格",
-                        summary = "立即切换并自动保存",
-                        onSelectedIndexChange = { s.setInterfaceStyle(com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.entries[it].value) },
-                    )
-                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                    SuperDropdown(
                         items = ThemeMode.entries.map { it.label },
-                        selectedIndex = theme.coerceIn(0, 3),
+                        selectedIndex = ThemeMode.of(theme).ordinal,
                         title = "外观",
-                        summary = "当前为「" + ThemeMode.of(theme).label + "」" +
-                            if (hasBackgroundImage || imageSource != 1) "" else " · 请先选择背景图片",
-                        disabledIndices = if (imageSource == 1 && !hasBackgroundImage) setOf(ThemeMode.Background.ordinal) else emptySet(),
-                        onSelectedIndexChange = {
-                            if (it != ThemeMode.Background.ordinal || hasBackgroundImage) s.setTheme(it)
-                        },
+                        summary = "当前为「" + ThemeMode.of(theme).label + "」",
+                        onSelectedIndexChange = { s.setTheme(it) },
                     )
-                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                    SuperDropdown(
-                        items = com.vanillanahida.hoyogetnext.core.ImageSource.entries.map { it.label },
-                        selectedIndex = com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource).ordinal,
-                        title = "图片源",
-                        summary = if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                            com.vanillanahida.hoyogetnext.core.ImageSource.Custom
-                        ) {
-                            "使用你自己选择的图片"
-                        } else {
-                            "每天自动更换一张随机壁纸"
-                        },
-                        onSelectedIndexChange = {
-                            s.setImageSource(it)
-                            vm.ensureWallpaper()
-                        },
-                    )
-                    // 仅内置随机背景图支持刷新和保存。
-                    if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                        com.vanillanahida.hoyogetnext.core.ImageSource.BuiltIn
-                    ) {
-                        com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                        SettingRow(
-                            title = "刷新背景图",
-                            summary = "换一张随机壁纸",
-                            onClick = { vm.ensureWallpaper(force = true) },
-                        )
-                        com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                        SettingRow(
-                            title = "将当前壁纸原图保存至相册",
-                            onClick = {
-                                val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
-                                when {
-                                    !hasBackgroundImage -> vm.toast("暂无壁纸，请先刷新背景图")
-                                    Build.VERSION.SDK_INT < 29 &&
-                                        context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED ->
-                                        requestStorage.launch(permission)
-                                    else -> saveWallpaper()
-                                }
-                            },
-                        )
-                    }
-                    // 只有图片源是「自定义图片」时才显示选择图片
-                    if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                        com.vanillanahida.hoyogetnext.core.ImageSource.Custom
-                    ) {
-                        com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                        SettingRow(
-                            title = "选择图片",
-                            summary = if (applyingBackground) "正在保存裁剪后的图片…"
-                                else if (theme == 3) "当前使用自定义背景图片，重新选择可裁剪替换"
-                                else "选择图片并确认裁剪后，切换到「跟随背景图片」",
-                            onClick = {
-                                if (!applyingBackground) pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
-                        )
-                    }
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "主题色",
-                        summary = when (accentSource) {
-                            0 -> "应用内背景取色"
-                            1 -> "系统壁纸取色"
-                            else -> "自定义 · " + AccentColor.of(accentValue).label
+                        summary = if (accentSourceValue == UserSettings.ACCENT_SOURCE_WALLPAPER) {
+                            "系统壁纸取色"
+                        } else {
+                            "自定义 · " + AccentColor.of(accentValue).label
                         },
                         onClick = { showColor = true },
                         right = { Box(Modifier.size(22.dp).clip(CircleShape).background(MiuixTheme.colorScheme.primary)) },
                     )
-                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (theme == 3) "卡片透明度（背景图）" else "卡片透明度",
-                                style = MiuixTheme.textStyles.body1,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                String.format("%.2f", 1f - if (theme == 3) alphaBg else alphaNormal),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        Slider(
-                            value = if (theme == 3) alphaBg else alphaNormal,
-                            onValueChange = { if (theme == 3) s.setCardAlphaBgimg(it) else s.setCardAlphaNormal(it) },
-                            valueRange = 0f..1f,
-                        )
-                    }
                 }
             }
 
@@ -377,7 +197,6 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
             onDismiss = { showReset = false },
             onConfirm = {
                 showReset = false
-                BackgroundImage.file(context).delete()
                 vm.resetAll { vm.toast("重置成功，请重启 HoYoGetLx") }
             },
         )
@@ -385,13 +204,12 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
     if (showColor) {
         ColorPickerDialog(
             current = accentValue,
-            source = accentSource,
+            source = accentSourceValue,
             onDismiss = { showColor = false },
             onSource = { s.setAccentSource(it) },
             onPick = {
-                s.setAccentSource(2)
+                s.setAccentSource(UserSettings.ACCENT_SOURCE_CUSTOM)
                 s.setAccentColor(it)
-                s.setAccentColorMode(1)
                 showColor = false
             },
         )
@@ -542,32 +360,27 @@ private fun ColorPickerDialog(
         },
     ) {
         Column {
-            // 两种自动取色来源
-            listOf(
-                0 to ("应用内背景取色" to "从自定义背景图片提取主题色（默认）"),
-                1 to ("系统壁纸取色" to "从系统壁纸提取主题色（Android 12+）"),
-            ).forEach { (value, texts) ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onSource(value) }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(22.dp).clip(CircleShape).background(MiuixTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                        if (source == value) {
-                            CheckIcon(
-                                modifier = Modifier.size(16.dp),
-                                tint = androidx.compose.ui.graphics.Color.White,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(texts.first, style = MiuixTheme.textStyles.body1)
-                        Text(
-                            texts.second,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            // 背景图功能移除后只剩系统壁纸取色；其余通过下方预设 / 自定义颜色选择。
+            Row(
+                Modifier.fillMaxWidth().clickable { onSource(1) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(22.dp).clip(CircleShape).background(MiuixTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                    if (source == 1) {
+                        CheckIcon(
+                            modifier = Modifier.size(16.dp),
+                            tint = androidx.compose.ui.graphics.Color.White,
                         )
                     }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("系统壁纸取色", style = MiuixTheme.textStyles.body1)
+                    Text(
+                        "从系统壁纸提取主题色（Android 12+；不可用时保留当前自定义颜色）",
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                 }
             }
             Spacer(Modifier.height(6.dp))

@@ -33,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
@@ -67,72 +66,22 @@ class AboutActivity : ComponentActivity() {
         setContent {
             val settings = remember { UserSettings(AppGraph.prefs, AppGraph.accounts) }
             val context = androidx.compose.ui.platform.LocalContext.current
-            val interfaceStyle by settings.interfaceStyle.collectAsStateWithLifecycle()
             val theme by settings.theme.collectAsStateWithLifecycle()
             val accent by settings.accentColor.collectAsStateWithLifecycle()
-            val alphaNormal by settings.cardAlphaNormal.collectAsStateWithLifecycle()
-            val alphaBg by settings.cardAlphaBgimg.collectAsStateWithLifecycle()
-            val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
-            val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
-            val bgVersion by settings.bgImageVersion.collectAsStateWithLifecycle()
-            val imageSource by settings.imageSource.collectAsStateWithLifecycle()
             val accentSource by settings.accentSource.collectAsStateWithLifecycle()
 
-            // 和主界面保持一致：背景图、明暗、强调色来源都跟随设置
-            val requestedMode = ThemeMode.of(theme)
-            val accentOverride = when (accentSource) {
-                0 -> if (bgColor != 0L) Color(bgColor) else null
-                1 -> com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
-                else -> null
-            }
-            // 大图解码放 IO 线程
-            val bgBitmap by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(
-                initialValue = null,
-                bgVersion, theme, imageSource,
+            // 和主界面保持一致：外观与主题色来源跟随设置；系统壁纸取色不可用时回退自定义颜色。
+            val accentOverride = if (UserSettings.normalizeAccentSource(accentSource) ==
+                UserSettings.ACCENT_SOURCE_WALLPAPER
             ) {
-                value = if (requestedMode == ThemeMode.Background) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                            com.vanillanahida.hoyogetnext.core.ImageSource.Custom
-                        ) {
-                            com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
-                        } else {
-                            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
-                        }
-                    }
-                } else null
-            }
-            val missingBackground = requestedMode == ThemeMode.Background &&
-                com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                com.vanillanahida.hoyogetnext.core.ImageSource.Custom &&
-                bgBitmap == null
-            val themeMode = if (missingBackground) ThemeMode.System else requestedMode
-            val effectiveAlpha = if (themeMode == ThemeMode.Background) 1f - alphaBg else 1f - alphaNormal
+                com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
+            } else null
             HoYoGetTheme(
-                interfaceStyle = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle),
-                mode = themeMode,
+                mode = ThemeMode.of(theme),
                 accent = AccentColor.of(accent),
-                cardAlpha = effectiveAlpha,
-                darkOverride = if (themeMode == ThemeMode.Background) bgDark else null,
                 accentOverride = accentOverride,
-                backgroundImage = themeMode == ThemeMode.Background && bgBitmap != null,
             ) {
                 Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
-                    val background = bgBitmap
-                    if (background != null) {
-                        Image(
-                            bitmap = background.asImageBitmap(),
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                        // 和主界面同一层蒙版，保证文字对比度一致
-                        Box(
-                            Modifier.fillMaxSize().background(
-                                if (bgDark) Color(0x66000000) else Color(0x55FFFFFF),
-                            ),
-                        )
-                    }
                     AboutScreen(onBack = { finish() })
                 }
             }
@@ -149,12 +98,8 @@ class AboutActivity : ComponentActivity() {
     private fun AboutScreen(onBack: () -> Unit) {
         val context = this
         Scaffold(
-            // 透明容器，露出下面的背景图（和主页 / 设置页一致）
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             topBar = {
                 TopAppBar(
-                    // 透明标题栏，露出背景图（和主页 / 设置页一致）
-                    color = androidx.compose.ui.graphics.Color.Transparent,
                     title = "关于本应用",
                     navigationIcon = {
                         IconButton(onClick = onBack) {
@@ -258,6 +203,7 @@ class AboutActivity : ComponentActivity() {
                     title = "安全版改动",
                     body = "• 已关闭 Cookies 导出功能。\n" +
                         "• 已彻底移除 ADB 获取入口及其界面、权限、依赖与说明，仅保留账号登录获取与星铁游戏内获取。\n" +
+                        "• 1.2.0 起精简外观设置：界面固定为 Material Design 3，外观仅保留极夜 / 白昼 / 跟随系统；主题色支持系统壁纸取色与自定义颜色，不再申请存储权限。\n" +
                         "• 账号凭证、UID 相关列表与设备标识使用 Android Keystore + AES-256-GCM 加密后落盘；系统备份已关闭。\n" +
                         "• 应用自身日志在发布包中不输出；剪贴板内容标记为敏感；主界面与普通页面允许截屏，仅登录弹层、用户管理、抽卡链接结果、账号验证等敏感界面禁止截屏与录屏。\n" +
                         "• 不包含自有后端、统计或广告 SDK；不会上传抽卡链接或账号凭证。\n" +

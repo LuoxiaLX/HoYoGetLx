@@ -109,16 +109,6 @@ enum class LinkSource(val key: String, val label: String) {
     }
 }
 
-/** 背景图片源：内置随机壁纸 / 自定义图片。 */
-enum class ImageSource(val value: Int, val label: String) {
-    BuiltIn(0, "内置随机背景图"),
-    Custom(1, "自定义图片");
-
-    companion object {
-        fun of(v: Int): ImageSource = entries.getOrNull(v) ?: BuiltIn
-    }
-}
-
 /** 微信/小程序跳转目标。 */
 data class JumpTarget(val kind: String, val name: String, val path: String)
 

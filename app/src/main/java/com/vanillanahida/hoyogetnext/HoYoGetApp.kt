@@ -10,6 +10,7 @@ class HoYoGetApp : Application() {
         runCatching {
             Thread {
                 com.vanillanahida.hoyogetnext.core.CacheManager.trimOld(this)
+                com.vanillanahida.hoyogetnext.core.LegacyCleanup.deleteRemovedBackgroundFiles(this)
             }.start()
         }
     }
